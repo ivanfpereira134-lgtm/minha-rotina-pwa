@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7657e8">
+<title>Minha Rotina 2.0 — Painel dos Pais</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#25233a;background:#f7f6fc;--purple:#7657e8;--muted:#77758b;--line:#eceaf3;--green:#168154;--orange:#a66616;--red:#b84772}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer;border:0}.wrap{max-width:1120px;margin:auto;padding:22px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 24px #34236b0d;margin-bottom:16px}.login{max-width:480px;margin:7vh auto}.brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#8e76f5,#5d42c9);display:grid;place-items:center;color:#fff;font-size:24px}.brand h1{font-size:22px;margin:0}.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:700}.field input{padding:12px;border:1px solid #dedbe9;border-radius:10px;width:100%}.btn{padding:10px 14px;border-radius:11px;background:#eee9ff;color:#6246c4;font-weight:750}.btn.primary{background:var(--purple);color:white}.btn.good{background:#e2f7ed;color:var(--green)}.btn.bad{background:#ffebf2;color:var(--red)}.btn:disabled{opacity:.55;cursor:wait}.status{padding:12px;border-radius:11px;background:#f7f6fb;margin-top:14px;font-size:13px;white-space:pre-wrap}.status.ok{background:#e2f7ed;color:var(--green)}.status.err{background:#ffebf2;color:var(--red)}.hidden{display:none!important}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.top h2{margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px}.stat small{color:var(--muted);display:block}.stat strong{font-size:25px;display:block;margin-top:5px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.section-title h3{margin:0;font-size:17px}.child{display:flex;align-items:center;gap:12px;background:#f8f5ff;padding:12px;border-radius:12px;margin:8px 0}.avatar{font-size:28px}.task{padding:13px 0;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}.task-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.task h4{margin:0 0 4px;font-size:15px}.task p{margin:3px 0;color:var(--muted);font-size:12px}.pill{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:750;background:#fff1dc;color:var(--orange);white-space:nowrap}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.empty{padding:22px;text-align:center;color:var(--muted);background:#faf9fd;border-radius:12px}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.notice{font-size:12px;color:var(--muted);background:#f7f6fb;padding:11px;border-radius:11px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab{padding:9px 13px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:700}.tab.active{background:var(--purple);color:#fff;border-color:var(--purple)}@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.wrap{padding:14px}}@media(max-width:420px){.stat strong{font-size:21px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section id="loginView" class="card login">
+ <div class="brand"><div class="logo">🌈</div><div><h1>Minha Rotina 2.0</h1><div class="muted">Painel dos Pais</div></div></div>
+ <p class="muted">Entre com a conta do responsável para acompanhar a rotina da família.</p>
+ <form id="loginForm">
+  <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
+  <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+  <button class="btn primary" id="loginBtn" type="submit" style="width:100%">Entrar</button>
+ </form>
+ <button class="btn" id="forgotBtn" style="width:100%;margin-top:9px">Esqueci minha senha</button>
+ <div id="loginStatus" class="status">Aguardando autenticação.</div>
+</section>
+<section id="dashboard" class="hidden">
+ <header class="top">
+  <div class="brand" style="margin:0"><div class="logo">🌈</div><div><h1>Minha Rotina 2.0</h1><div class="muted">Painel dos Pais</div></div></div>
+  <button id="logoutBtn" class="btn">Sair</button>
+ </header>
+ <div class="card" style="margin-top:18px">
+  <div class="top"><div><h2 id="welcome">Olá!</h2><div class="muted" id="familyName">Carregando família…</div></div><span class="pill" style="background:#e2f7ed;color:#168154">Responsável conectado</span></div>
+  <div id="childrenList"></div>
+ </div>
+ <div class="stats">
+  <div class="stat"><small>Concluídas hoje</small><strong id="doneCount">—</strong></div>
+  <div class="stat"><small>Aguardando aprovação</small><strong id="pendingCount">—</strong></div>
+  <div class="stat"><small>Recompensas registradas</small><strong id="rewardTotal">—</strong></div>
+  <div class="stat"><small>Tempo de tela hoje</small><strong id="screenTotal">—</strong></div>
+ </div>
+ <nav class="tabs">
+  <button class="tab active" data-tab="pending">Aprovações</button>
+  <button class="tab" data-tab="today">Rotina de hoje</button>
+  <button class="tab" data-tab="rewards">Recompensas</button>
+ </nav>
+ <section id="tabPending" class="card">
+  <div class="section-title"><h3>⏳ Tarefas aguardando aprovação</h3><button class="btn" id="refreshBtn">Atualizar</button></div>
+  <div id="pendingList"><div class="empty">Carregando…</div></div>
+ </section>
+ <section id="tabToday" class="card hidden">
+  <div class="section-title"><h3>☀ Rotina de hoje</h3><span class="muted" id="todayLabel"></span></div>
+  <div id="todayList"><div class="empty">Carregando…</div></div>
+ </section>
+ <section id="tabRewards" class="card hidden">
+  <div class="section-title"><h3>🎁 Recompensas registradas</h3></div>
+  <div id="rewardsList"><div class="empty">Carregando…</div></div>
+ </section>
+ <p class="notice">Nesta versão, aprovar ou rejeitar altera somente o status da conclusão. O lançamento automático de valores será implementado após validarmos a regra de cálculo das recompensas.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://kiaykllxhphjyxhgeurr.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_l5129kT2ecHIWHcFhQ_aWQ_a-XTTEla';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=s=>document.querySelector(s);
+let family=null,children=[],activeTab='pending';
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function setStatus(text,kind=''){const e=$('#loginStatus');e.textContent=text;e.className='status '+kind}
+function showDashboard(on){$('#loginView').classList.toggle('hidden',on);$('#dashboard').classList.toggle('hidden',!on)}
+function showTab(name){activeTab=name;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['pending','today','rewards'].forEach(x=>$('#tab'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==name))}
+async function resolveParent(user){
+ const childLink=await db.from('child_accounts').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(childLink.error)throw childLink.error;
+ if(childLink.data)throw new Error('Esta é uma conta infantil. Entre com o e-mail do responsável para abrir este painel.');
+ const r=await db.from('families').select('id,name').eq('owner_id',user.id).maybeSingle();
+ if(r.error)throw r.error;
+ if(!r.data)throw new Error('Não encontramos uma família vinculada a esta conta.');
+ family=r.data;
+ const c=await db.from('children').select('id,name,avatar,active').eq('family_id',family.id).eq('active',true).order('created_at');
+ if(c.error)throw c.error;
+ children=c.data||[];
+}
+async function loadDashboard(){
+ $('#familyName').textContent='Família: '+family.name;
+ $('#welcome').textContent='Olá, responsável! 👋';
+ $('#childrenList').innerHTML=children.length?children.map(c=>'<div class="child"><span class="avatar">'+esc(c.avatar||'👧')+'</span><div><b>'+esc(c.name)+'</b><div class="muted" style="font-size:12px">Perfil infantil ativo</div></div></div>').join(''):'<div class="empty">Nenhum perfil infantil ativo.</div>';
+ $('#todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+ await Promise.all([loadPending(),loadToday(),loadRewards()]);
+}
+function taskName(row){return row.tasks?.title||'Tarefa sem título'}
+function childName(row){return row.children?.name||children.find(c=>c.id===row.child_id)?.name||'Perfil infantil'}
+async function loadPending(){
+ const r=await db.from('task_logs').select('id,family_id,child_id,task_id,task_date,status,completed_at,notes,children(name),tasks(title,category,monthly_value)').eq('family_id',family.id).eq('status','pending_review').order('completed_at',{ascending:false});
+ if(r.error)throw r.error;
+ const rows=r.data||[];$('#pendingCount').textContent=rows.length;
+ $('#pendingList').innerHTML=rows.length?rows.map(x=>'<article class="task" id="log-'+x.id+'"><div class="task-head"><div><h4>'+esc(taskName(x))+'</h4><p>'+esc(childName(x))+' · '+new Date(x.task_date+'T12:00:00').toLocaleDateString('pt-BR')+(x.tasks?.category?' · '+esc(x.tasks.category):'')+'</p><p>Enviada em: '+(x.completed_at?new Date(x.completed_at).toLocaleString('pt-BR'):'—')+'</p>'+(x.notes?'<p>Observação: '+esc(x.notes)+'</p>':'')+'</div><span class="pill">Aguardando</span></div><div class="actions"><button class="btn good" data-action="approve" data-id="'+x.id+'">✓ Aprovar</button><button class="btn bad" data-action="reject" data-id="'+x.id+'">✕ Rejeitar</button></div></article>').join(''):'<div class="empty">Nenhuma tarefa aguardando aprovação. Tudo em dia! 🌟</div>';
+}
+async function loadToday(){
+ const d=today();
+ const r=await db.from('task_logs').select('id,child_id,task_id,status,task_date,children(name),tasks(title,category)').eq('family_id',family.id).eq('task_date',d).order('created_at');
+ if(r.error)throw r.error;
+ const rows=r.data||[],done=rows.filter(x=>x.status==='approved').length;
+ $('#doneCount').textContent=done+'/'+rows.length;
+ $('#todayList').innerHTML=rows.length?rows.map(x=>'<div class="row"><div><b>'+esc(taskName(x))+'</b><div class="muted" style="font-size:12px">'+esc(childName(x))+'</div></div><span class="pill" style="'+(x.status==='approved'?'background:#e2f7ed;color:#168154':x.status==='rejected'?'background:#ffebf2;color:#b84772':'')+'">'+(x.status==='approved'?'Aprovada':x.status==='rejected'?'Rejeitada':x.status==='pending_review'?'Aguardando':'Pendente')+'</span></div>').join(''):'<div class="empty">Ainda não há registros de tarefas para hoje.</div>';
+ const s=await db.from('screen_time_logs').select('minutes').eq('family_id',family.id).eq('log_date',d);
+ if(s.error)throw s.error;
+ $('#screenTotal').textContent=(s.data||[]).reduce((a,x)=>a+Number(x.minutes||0),0)+' min';
+}
+async function loadRewards(){
+ const first=today().slice(0,7)+'-01';
+ const r=await db.from('rewards').select('id,child_id,amount,description,month_ref,status,created_at').eq('family_id',family.id).gte('month_ref',first).order('created_at',{ascending:false});
+ if(r.error)throw r.error;
+ const rows=r.data||[];const total=rows.reduce((a,x)=>a+Number(x.amount||0),0);
+ $('#rewardTotal').textContent=money(total);
+ $('#rewardsList').innerHTML=rows.length?rows.map(x=>'<div class="row"><div><b>'+esc(x.description||'Recompensa')+'</b><div class="muted" style="font-size:12px">'+esc(children.find(c=>c.id===x.child_id)?.name||'Perfil infantil')+' · '+esc(x.status||'Registrada')+'</div></div><b>'+money(x.amount)+'</b></div>').join(''):'<div class="empty">Nenhuma recompensa registrada neste mês.</div>';
+}
+async function reviewLog(id,status){
+ const button=document.querySelector('[data-id="'+id+'"][data-action]');
+ if(button)button.disabled=true;
+ try{
+  const r=await db.from('task_logs').update({status,reviewed_at:new Date().toISOString()}).eq('id',id).eq('family_id',family.id).eq('status','pending_review').select('id').maybeSingle();
+  if(r.error)throw r.error;
+  if(!r.data)throw new Error('O registro não foi alterado. Atualize a lista e confira se ainda está pendente.');
+  await Promise.all([loadPending(),loadToday()]);
+ }catch(e){alert('Não foi possível atualizar a tarefa: '+(e.message||e));if(button)button.disabled=false}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-action]');
+ if(b){const action=b.dataset.action;const label=action==='approve'?'aprovar':'rejeitar';if(confirm('Confirma '+label+' esta conclusão?'))reviewLog(b.dataset.id,action==='approve'?'approved':'rejected')}
+ const t=e.target.closest('[data-tab]');if(t)showTab(t.dataset.tab);
+});
+$('#loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('#loginBtn');b.disabled=true;setStatus('Conectando…');
+ try{const a=await db.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});if(a.error)throw a.error;await resolveParent(a.data.user);showDashboard(true);await loadDashboard();showTab('pending')}
+ catch(err){setStatus('Não foi possível abrir o painel: '+(err.message||err),'err');await db.auth.signOut()}
+ finally{b.disabled=false}
+});
+$('#forgotBtn').addEventListener('click',async()=>{
+ const email=$('#email').value.trim();if(!email){setStatus('Digite seu e-mail para receber o link de recuperação.','err');return}
+ try{const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;setStatus('Se o endereço estiver cadastrado, enviaremos um link de recuperação. Confira também o spam.','ok')}
+ catch(e){setStatus('Não foi possível enviar o link: '+e.message,'err')}
+});
+$('#logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();family=null;children=[];showDashboard(false);setStatus('Sessão encerrada.')});
+$('#refreshBtn').addEventListener('click',async()=>{try{await loadDashboard()}catch(e){alert('Erro ao atualizar: '+e.message)}});
+db.auth.getSession().then(async({data,error})=>{if(error||!data.session)return;try{await resolveParent(data.session.user);showDashboard(true);await loadDashboard()}catch(e){await db.auth.signOut();setStatus('Sessão não autorizada para o painel dos pais: '+e.message,'err')}}).catch(e=>setStatus('Erro ao verificar sessão: '+e.message,'err'));
+</script>
+</body>
+</html>
