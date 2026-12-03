@@ -19,6 +19,8 @@
 <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"></div>
 <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha"></div>
 <button id="signIn">Entrar</button>
+<button class="secondary" id="signUp">Criar conta dos pais</button>
+<button class="secondary" id="forgot">Esqueci minha senha</button>
 </div>
 <div id="session" class="hidden">
 <div id="profile" class="profile"></div>
@@ -38,6 +40,11 @@ function showSession(show){$('#login').classList.toggle('hidden',show);$('#sessi
 async function loadIdentity(user){
   const parent = await client.from('families').select('id,name').eq('owner_id',user.id).maybeSingle();
   if(parent.error) throw parent.error;
+  if(!parent.data){
+    const created = await client.from('families').insert({owner_id:user.id,name:'Minha Família'}).select('id,name').single();
+    if(created.error) throw created.error;
+    parent.data = created.data;
+  }
   if(parent.data){
     const children = await client.from('children').select('id,name,avatar,active').eq('family_id',parent.data.id).eq('active',true);
     if(children.error) throw children.error;
@@ -72,12 +79,39 @@ $('#signIn').addEventListener('click',async()=>{
   }catch(e){message('Não foi possível entrar: '+(e.message||String(e)),'err');}
   finally{$('#signIn').disabled=false;}
 });
+
+$('#signUp').addEventListener('click',async()=>{
+  const email=$('#email').value.trim(),password=$('#password').value;
+  if(!email||password.length<8){message('Informe seu e-mail e uma senha com pelo menos 8 caracteres.','err');return;}
+  $('#signUp').disabled=true;message('Criando sua conta de responsável…');
+  try{
+    const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error) throw error;
+    if(data.session){
+      const role=await loadIdentity(data.user);
+      showSession(true);message('Conta criada e família configurada. Acesso: '+role+'.','ok');
+    }else{
+      message('Cadastro iniciado! Verifique seu e-mail e confirme o endereço. Depois volte aqui e entre com sua senha. Se não receber, confira spam/lixo eletrônico.','ok');
+    }
+  }catch(e){message('Não foi possível criar a conta: '+(e.message||String(e)),'err');}
+  finally{$('#signUp').disabled=false;}
+});
+$('#forgot').addEventListener('click',async()=>{
+  const email=$('#email').value.trim();
+  if(!email){message('Digite seu e-mail no campo acima para receber o link de recuperação.','err');return;}
+  try{
+    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    if(error) throw error;
+    message('Se o endereço estiver cadastrado, enviaremos um link de recuperação. Confira sua caixa de entrada e spam.','ok');
+  }catch(e){message('Não foi possível enviar o link: '+(e.message||String(e)),'err');}
+});
+
 $('#signOut').addEventListener('click',async()=>{
   const {error}=await client.auth.signOut();
   if(error){message(error.message,'err');return;}
   showSession(false);$('#profile').textContent='';message('Sessão encerrada.');
 });
-checkSession().catch(e=>message('Erro ao verificar sessão: '+(e.message||String(e)),'err'));
+checkSession().catch(e=>message('Erro ao verificar sessão: '+(e.message||String(e))+ (e instanceof TypeError ? '\\nVerifique se abriu por http://localhost ou HTTPS (não file://), se a internet está ativa e se a URL/chave do projeto estão corretas.' : ''),'err'));
 </script>
 </body>
 </html>
