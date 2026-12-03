@@ -37,27 +37,31 @@ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_K
 const $ = (s) => document.querySelector(s);
 function message(text,kind=''){const el=$('#status');el.textContent=text;el.className='status '+kind;}
 function showSession(show){$('#login').classList.toggle('hidden',show);$('#session').classList.toggle('hidden',!show);}
-async function loadIdentity(user){
-  const parent = await client.from('families').select('id,name').eq('owner_id',user.id).maybeSingle();
+async function loadIdentity(user, options={createFamily:false}){
+  // Primeiro verifica o vínculo infantil. Nunca cria família automaticamente durante login.
+  const link = await client.from('child_accounts').select('child_id,family_id').eq('user_id',user.id).maybeSingle();
+  if(link.error) throw link.error;
+  if(link.data){
+    const child = await client.from('children').select('id,name,avatar').eq('id',link.data.child_id).single();
+    if(child.error) throw child.error;
+    $('#profile').innerHTML='<b>'+(child.data.avatar||'🌟')+' Perfil infantil conectado</b>Olá, '+escapeHtml(child.data.name)+'!<br>Conta: '+escapeHtml(user.email)+'<br>Seu acesso está vinculado corretamente.';
+    return 'Perfil infantil';
+  }
+
+  let parent = await client.from('families').select('id,name').eq('owner_id',user.id).maybeSingle();
   if(parent.error) throw parent.error;
-  if(!parent.data){
+  if(!parent.data && options.createFamily){
     const created = await client.from('families').insert({owner_id:user.id,name:'Minha Família'}).select('id,name').single();
     if(created.error) throw created.error;
-    parent.data = created.data;
+    parent = {data:created.data,error:null};
   }
   if(parent.data){
     const children = await client.from('children').select('id,name,avatar,active').eq('family_id',parent.data.id).eq('active',true);
     if(children.error) throw children.error;
-    $('#profile').innerHTML='<b>👨‍👩‍👧 Painel dos pais conectado</b>Família: '+escapeHtml(parent.data.name)+'<br>Perfis encontrados: '+children.data.length+'<br>'+children.data.map(c=>'• '+escapeHtml(c.name)).join('<br>');
+    $('#profile').innerHTML='<b>👨‍👩‍👧 Painel dos pais conectado</b>Conta: '+escapeHtml(user.email)+'<br>Família: '+escapeHtml(parent.data.name)+'<br>Perfis encontrados: '+children.data.length+'<br>'+children.data.map(c=>'• '+escapeHtml(c.name)).join('<br>');
     return 'Responsável';
   }
-  const link = await client.from('child_accounts').select('child_id,family_id').eq('user_id',user.id).maybeSingle();
-  if(link.error) throw link.error;
-  if(!link.data) throw new Error('Login autenticado, mas não foi encontrado vínculo de responsável ou perfil infantil.');
-  const child = await client.from('children').select('id,name,avatar').eq('id',link.data.child_id).single();
-  if(child.error) throw child.error;
-  $('#profile').innerHTML='<b>'+(child.data.avatar||'🌟')+' Perfil infantil conectado</b>Olá, '+escapeHtml(child.data.name)+'!<br>Seu acesso está vinculado corretamente.';
-  return 'Perfil infantil';
+  throw new Error('Esta conta não está vinculada a uma família nem a um perfil infantil. Peça ao responsável para conferir o cadastro.');
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function checkSession(){
@@ -88,7 +92,7 @@ $('#signUp').addEventListener('click',async()=>{
     const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
     if(error) throw error;
     if(data.session){
-      const role=await loadIdentity(data.user);
+      const role=await loadIdentity(data.user,{createFamily:true});
       showSession(true);message('Conta criada e família configurada. Acesso: '+role+'.','ok');
     }else{
       message('Cadastro iniciado! Verifique seu e-mail e confirme o endereço. Depois volte aqui e entre com sua senha. Se não receber, confira spam/lixo eletrônico.','ok');
