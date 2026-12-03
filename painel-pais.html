@@ -99,12 +99,27 @@ async function loadPending(){
  $('#pendingList').innerHTML=rows.length?rows.map(x=>'<article class="task" id="log-'+x.id+'"><div class="task-head"><div><h4>'+esc(taskName(x))+'</h4><p>'+esc(childName(x))+' · '+new Date(x.task_date+'T12:00:00').toLocaleDateString('pt-BR')+(x.tasks?.category?' · '+esc(x.tasks.category):'')+'</p><p>Enviada em: '+(x.completed_at?new Date(x.completed_at).toLocaleString('pt-BR'):'—')+'</p>'+(x.notes?'<p>Observação: '+esc(x.notes)+'</p>':'')+'</div><span class="pill">Aguardando</span></div><div class="actions"><button class="btn good" data-action="approve" data-id="'+x.id+'">✓ Aprovar</button><button class="btn bad" data-action="reject" data-id="'+x.id+'">✕ Rejeitar</button></div></article>').join(''):'<div class="empty">Nenhuma tarefa aguardando aprovação. Tudo em dia! 🌟</div>';
 }
 async function loadToday(){
- const d=today();
- const r=await db.from('task_logs').select('id,child_id,task_id,status,task_date,children(name),tasks(title,category)').eq('family_id',family.id).eq('task_date',d).order('created_at');
- if(r.error)throw r.error;
- const rows=r.data||[],done=rows.filter(x=>x.status==='approved').length;
- $('#doneCount').textContent=done+'/'+rows.length;
- $('#todayList').innerHTML=rows.length?rows.map(x=>'<div class="row"><div><b>'+esc(taskName(x))+'</b><div class="muted" style="font-size:12px">'+esc(childName(x))+'</div></div><span class="pill" style="'+(x.status==='approved'?'background:#e2f7ed;color:#168154':x.status==='rejected'?'background:#ffebf2;color:#b84772':'')+'">'+(x.status==='approved'?'Aprovada':x.status==='rejected'?'Rejeitada':x.status==='pending_review'?'Aguardando':'Pendente')+'</span></div>').join(''):'<div class="empty">Ainda não há registros de tarefas para hoje.</div>';
+ const d=today(), weekday=new Date(d+'T12:00:00').getDay();
+ // Primeiro buscamos as tarefas programadas; elas devem aparecer mesmo sem conclusão registrada.
+ const tr=await db.from('tasks').select('id,child_id,title,category,frequency,task_time,days,monthly_value,note').eq('family_id',family.id).eq('active',true).order('task_time');
+ if(tr.error)throw tr.error;
+ const scheduled=(tr.data||[]).filter(t=>{
+  if(t.frequency==='daily')return true;
+  if(t.frequency==='weekdays')return weekday>=1&&weekday<=5;
+  return Array.isArray(t.days)&&t.days.includes(weekday);
+ });
+ const lr=await db.from('task_logs').select('id,child_id,task_id,status,task_date,completed_at').eq('family_id',family.id).eq('task_date',d);
+ if(lr.error)throw lr.error;
+ const logs=new Map((lr.data||[]).map(x=>[x.task_id,x]));
+ const done=scheduled.filter(t=>logs.get(t.id)?.status==='approved').length;
+ $('#doneCount').textContent=done+'/'+scheduled.length;
+ $('#todayList').innerHTML=scheduled.length?scheduled.map(t=>{
+  const log=logs.get(t.id),status=log?.status||'not_started';
+  const label=status==='approved'?'Aprovada':status==='rejected'?'Rejeitada':status==='pending_review'?'Aguardando aprovação':'Não iniciada';
+  const style=status==='approved'?'background:#e2f7ed;color:#168154':status==='rejected'?'background:#ffebf2;color:#b84772':status==='pending_review'?'background:#fff1dc;color:#a66616':'';
+  const child=children.find(c=>c.id===t.child_id)?.name||'Sem perfil vinculado';
+  return '<div class="row"><div><b>'+esc(t.title)+'</b><div class="muted" style="font-size:12px">'+esc(child)+(t.category?' · '+esc(t.category):'')+(t.task_time?' · '+String(t.task_time).slice(0,5):'')+'</div></div><span class="pill" style="'+style+'">'+label+'</span></div>';
+ }).join(''):'<div class="empty">Nenhuma tarefa ativa programada para hoje. Cadastre ou ajuste as tarefas no banco para este perfil.</div>';
  const s=await db.from('screen_time_logs').select('minutes').eq('family_id',family.id).eq('log_date',d);
  if(s.error)throw s.error;
  $('#screenTotal').textContent=(s.data||[]).reduce((a,x)=>a+Number(x.minutes||0),0)+' min';
